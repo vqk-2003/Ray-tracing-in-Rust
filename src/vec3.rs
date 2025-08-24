@@ -1,5 +1,7 @@
-use std::{fmt, ops};
+use std::{fmt};
+use auto_ops::*;
 
+#[derive(Clone)]
 pub struct Vec3 {
     pub e: [f64; 3],
 }
@@ -10,35 +12,25 @@ impl Vec3 {
     }
 }
 
-impl ops::Neg for &Vec3 {
-    type Output = Vec3;
+impl_op_ex!(- |a: &Vec3| -> Vec3 {
+    Vec3::new(-a.e[0], -a.e[1], -a.e[2])
+});
 
-    fn neg(self) -> Self::Output {
-        Vec3::new(-self.e[0], -self.e[1], -self.e[2])
-    }
-}
+impl_op_ex!(+= |a: &mut Vec3, b: &Vec3| {
+    a.e[0] += b.e[0];
+    a.e[1] += b.e[1];
+    a.e[2] += b.e[2];
+});
 
-impl ops::AddAssign<&Vec3> for Vec3 {
-    fn add_assign(&mut self, rhs: &Vec3) {
-        self.e[0] += rhs.e[0];
-        self.e[1] += rhs.e[1];
-        self.e[2] += rhs.e[2];
-    }
-}
+impl_op_ex!(*= |a: &mut Vec3, b: f64| {
+    a.e[0] *= b;
+    a.e[1] *= b;
+    a.e[2] *= b;
+});
 
-impl ops::MulAssign<f64> for Vec3 {
-    fn mul_assign(&mut self, rhs: f64) {
-        self.e[0] *= rhs;
-        self.e[1] *= rhs;
-        self.e[2] *= rhs;
-    }
-}
-
-impl ops::DivAssign<f64> for Vec3 {
-    fn div_assign(&mut self, rhs: f64) {
-        *self *= 1.0 / rhs;
-    }
-}
+impl_op_ex!(/= |a: &mut Vec3, b: f64| {
+    *a *= 1.0 / b;
+});
 
 impl Vec3 {
     fn length(&self) -> f64 {
@@ -59,72 +51,52 @@ impl fmt::Display for Vec3 {
     }
 }
 
-impl ops::Add for &Vec3 {
-    type Output = Vec3;
+impl_op_ex!(+ |a: &Vec3, b: &Vec3| -> Vec3 {
+    Vec3::new(
+        a.e[0] + b.e[0],
+        a.e[1] + b.e[1],
+        a.e[2] + b.e[2],
+    )
+});
 
-    fn add(self, rhs: Self) -> Self::Output {
-        Vec3::new(
-            self.e[0] + rhs.e[0],
-            self.e[1] + rhs.e[1],
-            self.e[2] + rhs.e[2],
-        )
-    }
-}
+impl_op_ex!(- |a: &Vec3, b: &Vec3| -> Vec3 {
+    Vec3::new(
+        a.e[0] - b.e[0], 
+        a.e[1] - b.e[1], 
+        a.e[2] - b.e[2],
+    )
+});
 
-impl ops::Sub for &Vec3 {
-    type Output = Vec3;
+impl_op_ex!(* |a: &Vec3, b: &Vec3| -> Vec3 {
+    Vec3::new(
+        a.e[0] * b.e[0],
+        a.e[1] * b.e[1],
+        a.e[2] + b.e[2],
+    )
+});
 
-    fn sub(self, rhs: Self) -> Self::Output {
-        Vec3::new(
-            self.e[0] - rhs.e[0],
-            self.e[1] - rhs.e[1],
-            self.e[2] - rhs.e[2],
-        )
-    }
-}
+impl_op_ex!(* |a: f64, b: &Vec3| -> Vec3 {
+    Vec3::new(
+        a * b.e[0], 
+        a * b.e[1], 
+        a * b.e[2],
+    )
+});
 
-impl ops::Mul for &Vec3 {
-    type Output = Vec3;
+impl_op_ex!(* |a: &Vec3, b: f64| -> Vec3 {
+    b * a
+});
 
-    fn mul(self, rhs: Self) -> Self::Output {
-        Vec3::new(
-            self.e[0] * rhs.e[0],
-            self.e[1] * rhs.e[1],
-            self.e[2] * rhs.e[2],
-        )
-    }
-}
-
-impl ops::Mul<&Vec3> for f64 {
-    type Output = Vec3;
-
-    fn mul(self, rhs: &Vec3) -> Self::Output {
-        Vec3::new(self * rhs.e[0], self * rhs.e[1], self * rhs.e[2])
-    }
-}
-
-impl ops::Mul<f64> for &Vec3 {
-    type Output = Vec3;
-
-    fn mul(self, rhs: f64) -> Self::Output {
-        rhs * self
-    }
-}
-
-impl ops::Div<f64> for &Vec3 {
-    type Output = Vec3;
-
-    fn div(self, rhs: f64) -> Self::Output {
-        (1.0 / rhs) * self
-    }
-}
+impl_op_ex!(/ |a: &Vec3, b: f64| -> Vec3 {
+    (1.0 / b) * a
+});
 
 impl Vec3 {
-    fn dot(&self, rhs: &Self) -> f64 {
+    pub fn dot(&self, rhs: &Self) -> f64 {
         self.e[0] * rhs.e[0] + self.e[1] * rhs.e[1] + self.e[2] * rhs.e[2]
     }
 
-    fn cross(&self, rhs: &Self) -> Self {
+    pub fn cross(&self, rhs: &Self) -> Self {
         Self::new(
             self.e[1] * rhs.e[2] - self.e[2] * rhs.e[1],
             self.e[2] * rhs.e[0] - self.e[0] * rhs.e[2],
@@ -132,7 +104,7 @@ impl Vec3 {
         )
     }
 
-    fn unit_vector(&self) -> Self {
+    pub fn unit_vector(&self) -> Self {
         self / self.length()
     }
 }
