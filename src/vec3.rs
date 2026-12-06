@@ -32,11 +32,11 @@ impl Vec3 {
         self.length_squared().sqrt()
     }
 
-    pub fn dot(&self, v: &Self) -> f64 {
+    pub fn dot(self, v: Self) -> f64 {
         self.e.0 * v.e.0 + self.e.1 * v.e.1 + self.e.2 * v.e.2
     }
 
-    pub fn cross(&self, v: &Self) -> Self {
+    pub fn cross(self, v: Self) -> Self {
         Self {
             e: (
                 self.e.1 * v.e.2 - self.e.2 * v.e.1,
