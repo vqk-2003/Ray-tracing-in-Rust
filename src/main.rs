@@ -1,21 +1,18 @@
+use std::rc::Rc;
+
 use ray_tracing::{
     color::{Color, write_color},
+    hittable::Hittable,
+    hittable_list::HittableList,
+    interval::Interval,
     ray::Ray,
+    sphere::Sphere,
     vec3::{Point3, Vec3},
 };
 
-fn hit_sphere(center: &Point3, radius: f64, r: &Ray) -> bool {
-    let oc = *center - *r.origin();
-    let a = r.direction().dot(*r.direction());
-    let b = -2.0 * r.direction().dot(oc);
-    let c = oc.dot(oc) - radius * radius;
-    let discriminant = b * b - 4.0 * a * c;
-    discriminant >= 0.0
-}
-
-fn ray_color(r: &Ray) -> Color {
-    if hit_sphere(&Point3::new(0.0, 0.0, -1.0), 0.5, r) {
-        return Color::new(1.0, 0.0, 0.0);
+fn ray_color(r: &Ray, world: &dyn Hittable) -> Color {
+    if let Some(rec) = world.hit(r, Interval::new(0.0, f64::INFINITY)) {
+        return 0.5 * (rec.normal + Color::new(1.1, 1.1, 1.1));
     }
 
     let unit_direction = r.direction().unit_vector();
@@ -31,6 +28,11 @@ fn main() {
     // Calculate the image height, and ensure that it's at least 1
     let image_height = (image_width as f64 / ASPECT_RATIO) as i32;
     let image_height = image_height.max(1);
+
+    // World
+    let mut world = HittableList::new();
+    world.add(Rc::new(Sphere::new(Point3::new(0.0, 0.0, -1.0), 0.5)));
+    world.add(Rc::new(Sphere::new(Point3::new(0.0, -100.5, -1.0), 100.0)));
 
     // Camera
     let focal_length = 1.0;
@@ -63,7 +65,7 @@ fn main() {
             let ray_direction = pixel_center - camera_center;
             let r = Ray::new(camera_center, ray_direction);
 
-            let pixel_color = ray_color(&r);
+            let pixel_color = ray_color(&r, &world);
             write_color(&pixel_color);
         }
     }
