@@ -1,6 +1,6 @@
 use std::ops::{Add, AddAssign, Div, DivAssign, Index, Mul, MulAssign, Neg, Sub};
 
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Default, Copy, Clone)]
 pub struct Vec3 {
     e: (f64, f64, f64),
 }
@@ -48,12 +48,6 @@ impl Vec3 {
 
     pub fn unit_vector(&self) -> Self {
         *self / self.length()
-    }
-}
-
-impl Default for Vec3 {
-    fn default() -> Self {
-        Self::new(0.0, 0.0, 0.0)
     }
 }
 

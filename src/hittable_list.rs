@@ -5,6 +5,7 @@ use crate::{
     interval::Interval,
 };
 
+#[derive(Default)]
 pub struct HittableList {
     objects: Vec<Rc<dyn Hittable>>,
 }
@@ -22,12 +23,6 @@ impl HittableList {
 
     pub fn add(&mut self, object: Rc<dyn Hittable>) {
         self.objects.push(object);
-    }
-}
-
-impl Default for HittableList {
-    fn default() -> Self {
-        Self::new()
     }
 }
 
