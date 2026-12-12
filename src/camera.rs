@@ -3,7 +3,7 @@ use crate::{
     hittable::Hittable,
     interval::Interval,
     ray::Ray,
-    vec3::{Point3, Vec3},
+    vec3::{Point3, Vec3, random_unit_vector},
 };
 
 pub struct Camera {
@@ -15,10 +15,16 @@ pub struct Camera {
     pixel_delta_u: Vec3,
     pixel_delta_v: Vec3,
     pixel_samples_scale: f64,
+    max_depth: u32,
 }
 
 impl Camera {
-    pub fn new(aspect_ratio: f64, image_width: u32, samples_per_pixel: u32) -> Self {
+    pub fn new(
+        aspect_ratio: f64,
+        image_width: u32,
+        samples_per_pixel: u32,
+        max_depth: u32,
+    ) -> Self {
         // Calculate the image height, and ensure that it's at least 1
         let image_height = (image_width as f64 / aspect_ratio) as u32;
         let image_height = image_height.max(1);
@@ -54,6 +60,7 @@ impl Camera {
             pixel_delta_u,
             pixel_delta_v,
             pixel_samples_scale,
+            max_depth,
         }
     }
 
@@ -61,13 +68,13 @@ impl Camera {
         print!("P3\n{} {}\n255\n", self.image_width, self.image_height);
 
         for j in 0..self.image_height {
-            eprint!("\rScanlines remaining: {}", self.image_height - j);
+            eprint!("\rScanlines remaining: {}   ", self.image_height - j);
 
             for i in 0..self.image_width {
                 let mut pixel_color = Color::default();
                 for _ in 0..self.samples_per_pixel {
                     let r = self.get_ray(i, j);
-                    pixel_color += self.ray_color(&r, world)
+                    pixel_color += self.ray_color(&r, self.max_depth, world)
                 }
                 write_color(&(self.pixel_samples_scale * pixel_color));
             }
@@ -76,9 +83,16 @@ impl Camera {
         eprint!("\rDone.                       \n");
     }
 
-    fn ray_color(&self, r: &Ray, world: &dyn Hittable) -> Color {
-        if let Some(rec) = world.hit(r, Interval::new(0.0, f64::INFINITY)) {
-            return 0.5 * (rec.normal + Color::new(1.1, 1.1, 1.1));
+    fn ray_color(&self, r: &Ray, depth: u32, world: &dyn Hittable) -> Color {
+        // If we've exceeded the ray bounce limit, no more
+        // light is gathered.
+        if depth == 0 {
+            return Color::default();
+        }
+
+        if let Some(rec) = world.hit(r, Interval::new(0.001, f64::INFINITY)) {
+            let direction = rec.normal + random_unit_vector();
+            return 0.5 * self.ray_color(&Ray::new(rec.p, direction), depth - 1, world);
         }
 
         let unit_direction = r.direction().unit_vector();
