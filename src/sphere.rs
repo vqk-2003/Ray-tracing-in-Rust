@@ -1,19 +1,24 @@
+use std::rc::Rc;
+
 use crate::{
-    hittable::{HitRecord, Hittable},
+    hittable::{HitRecord, Hittable, set_face_normal},
     interval::Interval,
+    material::Material,
     vec3::Point3,
 };
 
 pub struct Sphere {
     center: Point3,
     radius: f64,
+    mat: Rc<dyn Material>,
 }
 
 impl Sphere {
-    pub fn new(center: Point3, radius: f64) -> Self {
+    pub fn new(center: Point3, radius: f64, mat: Rc<dyn Material>) -> Self {
         Self {
             center: center,
             radius: radius.max(0.0),
+            mat,
         }
     }
 }
@@ -41,13 +46,12 @@ impl Hittable for Sphere {
             }
         }
 
-        let mut rec = HitRecord::default();
-        rec.t = root;
-        rec.p = r.at(rec.t);
-        rec.normal = (rec.p - self.center) / self.radius;
-        let outward_normal = (rec.p - self.center) / self.radius;
-        rec.set_face_normal(r, outward_normal);
+        let t = root;
+        let p = r.at(t);
+        let mat = self.mat.clone();
+        let outward_normal = (p - self.center) / self.radius;
+        let normal = set_face_normal(r, outward_normal);
 
-        Some(rec)
+        Some(HitRecord { p, normal, t, mat })
     }
 }

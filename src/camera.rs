@@ -3,7 +3,7 @@ use crate::{
     hittable::Hittable,
     interval::Interval,
     ray::Ray,
-    vec3::{Point3, Vec3, random_unit_vector},
+    vec3::{Point3, Vec3},
 };
 
 pub struct Camera {
@@ -91,8 +91,10 @@ impl Camera {
         }
 
         if let Some(rec) = world.hit(r, Interval::new(0.001, f64::INFINITY)) {
-            let direction = rec.normal + random_unit_vector();
-            return 0.5 * self.ray_color(&Ray::new(rec.p, direction), depth - 1, world);
+            if let Some((attenuation, scattered)) = rec.mat.scatter(r, &rec) {
+                return attenuation * self.ray_color(&scattered, depth - 1, world);
+            }
+            return Color::default();
         }
 
         let unit_direction = r.direction().unit_vector();
