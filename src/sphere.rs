@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use crate::{
-    hittable::{HitRecord, Hittable, set_face_normal},
+    hittable::{HitRecord, Hittable},
     interval::Interval,
     material::Material,
     vec3::Point3,
@@ -30,7 +30,7 @@ impl Hittable for Sphere {
         let h = r.direction().dot(oc);
         let c = oc.length_squared() - self.radius * self.radius;
 
-        let discriminant = h * h - a * c;
+        let discriminant = h.powi(2) - a * c;
         if discriminant < 0.0 {
             return None;
         }
@@ -50,8 +50,19 @@ impl Hittable for Sphere {
         let p = r.at(t);
         let mat = self.mat.clone();
         let outward_normal = (p - self.center) / self.radius;
-        let normal = set_face_normal(r, outward_normal);
+        let front_face = r.direction().dot(outward_normal) < 0.0;
+        let normal = if front_face {
+            outward_normal
+        } else {
+            -outward_normal
+        };
 
-        Some(HitRecord { p, normal, t, mat })
+        Some(HitRecord {
+            p,
+            normal,
+            t,
+            mat,
+            front_face,
+        })
     }
 }
