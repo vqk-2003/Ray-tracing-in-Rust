@@ -3,7 +3,7 @@ use crate::{
     hittable::Hittable,
     interval::Interval,
     ray::Ray,
-    vec3::{Point3, Vec3},
+    vec3::{Point3, Vec3, random_in_unit_disk},
 };
 
 pub struct Camera {
@@ -16,13 +16,9 @@ pub struct Camera {
     pixel_delta_v: Vec3,
     pixel_samples_scale: f64,
     max_depth: u32,
-    vfov: f64,
-    lookfrom: Point3,
-    lookat: Point3,
-    vup: Vec3,
-    u: Vec3,
-    v: Vec3,
-    w: Vec3,
+    defocus_angle: f64,
+    defocus_disk_u: Vec3,
+    defocus_disk_v: Vec3,
 }
 
 impl Camera {
@@ -35,6 +31,8 @@ impl Camera {
         lookfrom: Point3,
         lookat: Point3,
         vup: Vec3,
+        defocus_angle: f64,
+        focus_dist: f64,
     ) -> Self {
         // Calculate the image height, and ensure that it's at least 1
         let image_height = (image_width as f64 / aspect_ratio) as u32;
@@ -45,10 +43,9 @@ impl Camera {
         let center = lookfrom;
 
         // Determine viewport dimensions.
-        let focal_length = (lookfrom - lookat).length();
         let theta = vfov.to_radians();
         let h = (theta / 2.0).atan();
-        let viewport_height = 2.0 * h * focal_length;
+        let viewport_height = 2.0 * h * focus_dist;
         let viewport_width = viewport_height * (image_width as f64 / image_height as f64);
 
         // Calculate the u, v, w unit basis vectors for the camera coordinate frame
@@ -65,8 +62,13 @@ impl Camera {
         let pixel_delta_v = viewport_v / image_height as f64;
 
         // Calculate the location of the upper left pixel
-        let viewport_upper_left = center - focal_length * w - viewport_u / 2.0 - viewport_v / 2.0;
+        let viewport_upper_left = center - focus_dist * w - viewport_u / 2.0 - viewport_v / 2.0;
         let pixel00_loc = viewport_upper_left + 0.5 * (pixel_delta_u + pixel_delta_v);
+
+        // Calculate the camera defocus disk basis vectors
+        let defocus_radius = focus_dist * (defocus_angle / 2.0).to_radians().tan();
+        let defocus_disk_u = u * defocus_radius;
+        let defocus_disk_v = v * defocus_radius;
 
         Self {
             image_width,
@@ -78,13 +80,9 @@ impl Camera {
             pixel_delta_v,
             pixel_samples_scale,
             max_depth,
-            vfov,
-            lookfrom,
-            lookat,
-            vup,
-            w,
-            u,
-            v,
+            defocus_angle,
+            defocus_disk_u,
+            defocus_disk_v,
         }
     }
 
@@ -134,8 +132,18 @@ impl Camera {
             + ((i as f64 + offset.x()) * self.pixel_delta_u)
             + ((j as f64 + offset.y()) * self.pixel_delta_v);
 
-        let ray_direction = pixel_sample - self.center;
-        Ray::new(self.center, ray_direction)
+        let ray_origin = if self.defocus_angle <= 0.0 {
+            self.center
+        } else {
+            self.defocus_disk_sample()
+        };
+        let ray_direction = pixel_sample - ray_origin;
+        Ray::new(ray_origin, ray_direction)
+    }
+
+    pub fn defocus_disk_sample(&self) -> Point3 {
+        let p = random_in_unit_disk();
+        self.center + (p[0] * self.defocus_disk_u) + (p[1] * self.defocus_disk_v)
     }
 }
 

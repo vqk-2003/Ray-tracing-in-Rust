@@ -150,7 +150,7 @@ impl Div<f64> for Vec3 {
     }
 }
 
-fn random_range(min: f64, max: f64) -> Vec3 {
+pub fn random_range(min: f64, max: f64) -> Vec3 {
     use rand::random_range;
 
     Vec3::new(
@@ -158,6 +158,10 @@ fn random_range(min: f64, max: f64) -> Vec3 {
         random_range(min..=max),
         random_range(min..=max),
     )
+}
+
+pub fn random() -> Vec3 {
+    random_range(0.0, 1.0)
 }
 
 pub fn random_unit_vector() -> Vec3 {
